@@ -1,0 +1,209 @@
+//mumax 3.11.1 [windows_amd64 go1.22.4(gc) CUDA-12.6]
+//commit hash: ee077035
+//CPU info: Unknown, Error: exec: "wmic": executable file not found in %PATH%
+//GPU info: NVIDIA GeForce RTX 4060 Laptop GPU(8187MB), CUDA Driver 12.7, cc=8.9, using cc=75 PTX
+//OS  info: Windows OS, Hostname: Peter_Y7000P
+//Timestamp: 2026-02-08 10:50:35
+//(c) Arne Vansteenkiste, Dynamat LAB, Ghent University, Belgium
+//This is free software without any warranty. See license.txt
+//********************************************************************//
+//  If you use mumax in any work or publication,                      //
+//  we kindly ask you to cite the references in references.bib        //
+//********************************************************************//
+//output directory: paso_not.out/
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+Ms_val := 3.76e5
+H_ani := 0.575
+Aex_val := 1.5e-11
+Alpha_val := 0.5
+Msat = Ms_val
+Aex = Aex_val
+alpha = Alpha_val
+Ku1 = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)
+Zeta_y := 16.5e-3
+Zeta_z := -5.5e-3
+CURRENT_0 := -8.0
+CURRENT_1 := 8.0
+IC_RESET := 0.0
+PULSE_DURATION := 0.5e-9
+RELAX_TIME := 1.0e-9
+TableAdd(m)
+TableAutoSave(10e-12)
+AutoSave(m, 200e-12)
+print("=================================================")
+//=================================================
+print("  NOT Gate - 4 Cycle Test")
+//  NOT Gate - 4 Cycle Test
+print("  IC = 0mA (no reset), IA = IB")
+//  IC = 0mA (no reset), IA = IB
+print("  Test sequence: 0, 1, 0, 1")
+//  Test sequence: 0, 1, 0, 1
+print("  Auto-saving .ovf files every 200ps")
+//  Auto-saving .ovf files every 200ps
+print("=================================================")
+//=================================================
+print("\n--- NOT Test 1: Input 0 ---")
+//\n--- NOT Test 1: Input 0 ---
+m = Uniform(0.1, 0, -1)
+Relax()
+Save(m)
+IA_1 := CURRENT_0
+IB_1 := CURRENT_0
+I_input_1 := IA_1 + IB_1
+Hy_1 := Zeta_y * I_input_1
+Hz_1 := Zeta_z * I_input_1
+Bx_1 := Add(Mul(Const(-Hy_1), m.Comp(2)), Mul(Const(Hz_1), m.Comp(1)))
+By_1 := Mul(Const(-Hz_1), m.Comp(0))
+Bz_1 := Mul(Const(Hy_1), m.Comp(0))
+B_1 := Add(Mul(Bx_1, ConstVector(1, 0, 0)), Add(Mul(By_1, ConstVector(0, 1, 0)), Mul(Bz_1, ConstVector(0, 0, 1))))
+AddFieldTerm(B_1)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA=IB=-8mA, I_input=-16mA, Expected: +1")
+//  IA=IB=-8mA, I_input=-16mA, Expected: +1
+print("\n--- NOT Test 2: Input 1 ---")
+//\n--- NOT Test 2: Input 1 ---
+IA_2 := CURRENT_1
+IB_2 := CURRENT_1
+I_input_2 := IA_2 + IB_2
+Hy_2 := Zeta_y * I_input_2
+Hz_2 := Zeta_z * I_input_2
+Bx_2 := Add(Mul(Const(-Hy_2), m.Comp(2)), Mul(Const(Hz_2), m.Comp(1)))
+By_2 := Mul(Const(-Hz_2), m.Comp(0))
+Bz_2 := Mul(Const(Hy_2), m.Comp(0))
+B_2 := Add(Mul(Bx_2, ConstVector(1, 0, 0)), Add(Mul(By_2, ConstVector(0, 1, 0)), Mul(Bz_2, ConstVector(0, 0, 1))))
+AddFieldTerm(B_2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA=IB=+8mA, I_input=+16mA, Expected: -1")
+//  IA=IB=+8mA, I_input=+16mA, Expected: -1
+print("\n--- NOT Test 3: Input 0 ---")
+//\n--- NOT Test 3: Input 0 ---
+IA_3 := CURRENT_0
+IB_3 := CURRENT_0
+I_input_3 := IA_3 + IB_3
+Hy_3 := Zeta_y * I_input_3
+Hz_3 := Zeta_z * I_input_3
+Bx_3 := Add(Mul(Const(-Hy_3), m.Comp(2)), Mul(Const(Hz_3), m.Comp(1)))
+By_3 := Mul(Const(-Hz_3), m.Comp(0))
+Bz_3 := Mul(Const(Hy_3), m.Comp(0))
+B_3 := Add(Mul(Bx_3, ConstVector(1, 0, 0)), Add(Mul(By_3, ConstVector(0, 1, 0)), Mul(Bz_3, ConstVector(0, 0, 1))))
+AddFieldTerm(B_3)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA=IB=-8mA, I_input=-16mA, Expected: +1")
+//  IA=IB=-8mA, I_input=-16mA, Expected: +1
+print("\n--- NOT Test 4: Input 1 ---")
+//\n--- NOT Test 4: Input 1 ---
+IA_4 := CURRENT_1
+IB_4 := CURRENT_1
+I_input_4 := IA_4 + IB_4
+Hy_4 := Zeta_y * I_input_4
+Hz_4 := Zeta_z * I_input_4
+Bx_4 := Add(Mul(Const(-Hy_4), m.Comp(2)), Mul(Const(Hz_4), m.Comp(1)))
+By_4 := Mul(Const(-Hz_4), m.Comp(0))
+Bz_4 := Mul(Const(Hy_4), m.Comp(0))
+B_4 := Add(Mul(Bx_4, ConstVector(1, 0, 0)), Add(Mul(By_4, ConstVector(0, 1, 0)), Mul(Bz_4, ConstVector(0, 0, 1))))
+AddFieldTerm(B_4)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA=IB=+8mA, I_input=+16mA, Expected: -1")
+//  IA=IB=+8mA, I_input=+16mA, Expected: -1
+print("\n--- NOT Test 5: Input 0 ---")
+//\n--- NOT Test 5: Input 0 ---
+IA_5 := CURRENT_0
+IB_5 := CURRENT_0
+I_input_5 := IA_5 + IB_5
+Hy_5 := Zeta_y * I_input_5
+Hz_5 := Zeta_z * I_input_5
+Bx_5 := Add(Mul(Const(-Hy_5), m.Comp(2)), Mul(Const(Hz_5), m.Comp(1)))
+By_5 := Mul(Const(-Hz_5), m.Comp(0))
+Bz_5 := Mul(Const(Hy_5), m.Comp(0))
+B_5 := Add(Mul(Bx_5, ConstVector(1, 0, 0)), Add(Mul(By_5, ConstVector(0, 1, 0)), Mul(Bz_5, ConstVector(0, 0, 1))))
+AddFieldTerm(B_5)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA=IB=-8mA, I_input=-16mA, Expected: +1")
+//  IA=IB=-8mA, I_input=-16mA, Expected: +1
+print("\n--- NOT Test 6: Input 1 ---")
+//\n--- NOT Test 6: Input 1 ---
+IA_6 := CURRENT_1
+IB_6 := CURRENT_1
+I_input_6 := IA_6 + IB_6
+Hy_6 := Zeta_y * I_input_6
+Hz_6 := Zeta_z * I_input_6
+Bx_6 := Add(Mul(Const(-Hy_6), m.Comp(2)), Mul(Const(Hz_6), m.Comp(1)))
+By_6 := Mul(Const(-Hz_6), m.Comp(0))
+Bz_6 := Mul(Const(Hy_6), m.Comp(0))
+B_6 := Add(Mul(Bx_6, ConstVector(1, 0, 0)), Add(Mul(By_6, ConstVector(0, 1, 0)), Mul(Bz_6, ConstVector(0, 0, 1))))
+AddFieldTerm(B_6)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA=IB=+8mA, I_input=+16mA, Expected: -1")
+//  IA=IB=+8mA, I_input=+16mA, Expected: -1
+print("\n--- NOT Test 7: Input 0 ---")
+//\n--- NOT Test 7: Input 0 ---
+IA_7 := CURRENT_0
+IB_7 := CURRENT_0
+I_input_7 := IA_7 + IB_7
+Hy_7 := Zeta_y * I_input_7
+Hz_7 := Zeta_z * I_input_7
+Bx_7 := Add(Mul(Const(-Hy_7), m.Comp(2)), Mul(Const(Hz_7), m.Comp(1)))
+By_7 := Mul(Const(-Hz_7), m.Comp(0))
+Bz_7 := Mul(Const(Hy_7), m.Comp(0))
+B_7 := Add(Mul(Bx_7, ConstVector(1, 0, 0)), Add(Mul(By_7, ConstVector(0, 1, 0)), Mul(Bz_7, ConstVector(0, 0, 1))))
+AddFieldTerm(B_7)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA=IB=-8mA, I_input=-16mA, Expected: +1")
+//  IA=IB=-8mA, I_input=-16mA, Expected: +1
+print("\n--- NOT Test 8: Input 1 ---")
+//\n--- NOT Test 8: Input 1 ---
+IA_8 := CURRENT_1
+IB_8 := CURRENT_1
+I_input_8 := IA_8 + IB_8
+Hy_8 := Zeta_y * I_input_8
+Hz_8 := Zeta_z * I_input_8
+Bx_8 := Add(Mul(Const(-Hy_8), m.Comp(2)), Mul(Const(Hz_8), m.Comp(1)))
+By_8 := Mul(Const(-Hz_8), m.Comp(0))
+Bz_8 := Mul(Const(Hy_8), m.Comp(0))
+B_8 := Add(Mul(Bx_8, ConstVector(1, 0, 0)), Add(Mul(By_8, ConstVector(0, 1, 0)), Mul(Bz_8, ConstVector(0, 0, 1))))
+AddFieldTerm(B_8)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA=IB=+8mA, I_input=+16mA, Expected: -1")
+//  IA=IB=+8mA, I_input=+16mA, Expected: -1
+print("\n=== NOT Complete (4 cycles, 8 tests) ===")
+//\n=== NOT Complete (4 cycles, 8 tests) ===
+//********************************************************************//
+//Please cite the following references, relevant for your simulation. //
+//See bibtex file in output folder for justification.                 //
+//********************************************************************//
+//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).

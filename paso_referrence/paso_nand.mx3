@@ -1,0 +1,129 @@
+// ============================================================================
+// Mumax3 Script: PASO Device NAND Gate (Fixed Physics Model)
+// Reference: Sci. Adv. 8, eabq6833 (2022) - Fig. 4
+// ============================================================================
+
+// --- 1. Grid & Geometry ---
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+
+// --- 2. Material Parameters (FGT) ---
+// 纯数值变量定义，避免类型错误
+Ms_val   := 3.76e5       // A/m
+H_ani    := 0.7          // Tesla
+Aex_val  := 1.5e-11      // J/m
+Alpha_val:= 0.02         // 稍微增大阻尼以加快稳定 (论文0.005, 仿真可适当放宽)
+
+// 赋值给 Mumax 变量
+Msat  = Ms_val
+Aex   = Aex_val
+alpha = Alpha_val
+// Ku 计算: B_k = 2*Ku/Ms => Ku = B_k * Ms / 2
+Ku1   = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)  // PMA
+
+// --- 3. 自定义 SOT 场 (核心修正) ---
+// 论文参数 (mT/mA)
+Zeta_y := 12.0e-3  // T/mA (常规 SOT, 负责打破对称性)
+Zeta_z := -2.0e-3  // T/mA (非常规 SOT, 负责无场翻转)
+
+// 定义外部控制电流变量 (单位 mA)
+I_curr := 0.0 
+
+// 构建自定义有效场 B_sot
+// 理论: Torque ~ m x H_eff
+// H_eff_y ~ m x y = (-mz, 0, mx)
+// H_eff_z ~ m x z = (my, -mx, 0)
+// 系数: Zeta * I
+
+// 1. 获取磁矩分量 (场变量)
+mx := m.Comp(0)
+my := m.Comp(1)
+mz := m.Comp(2)
+
+// 2. 计算有效场分量 (场变量运算)
+// Bx = Zeta_y*I*(-mz) + Zeta_z*I*(my)
+// By = Zeta_y*I*(0)   + Zeta_z*I*(-mx)
+// Bz = Zeta_y*I*(mx)  + Zeta_z*I*(0)
+
+// 注意: I_curr 是标量, Zeta 是标量。我们用 Mul 来相乘。
+// 这里的 AddFieldTerm 会在每一步动态计算这些表达式。
+
+// 预计算系数 (Tesla) - 这是一个随 I_curr 变化的量，但在 step 内部视为常数
+// 为了能在 Run 期间动态改变 I_curr，我们需要把 I_curr 放在 AddFieldTerm 的表达式里吗？
+// Mumax 不支持直接把 var 放入 AddFieldTerm 的动态更新。
+// 更好的方法是: 在每次 Run 之前，更新 B_ext 或者使用 ext_torque。
+// 这里我们使用最稳健的方法：每一步手动更新 B_ext 来模拟 SOT 场，或者使用 AddFieldTerm 但需注意变量作用域。
+// 最简单且正确的方法：直接将 SOT 场写为 B_ext 的一部分是不行的，因为它是随 m 变化的。
+// 正确做法：使用 AddFieldTerm，但系数必须是 Quantity。
+
+// 定义场分量表达式:
+// H_y_term (来自 sigma_y) = Zeta_y * I * (m x y)
+// H_z_term (来自 sigma_z) = Zeta_z * I * (m x z)
+
+// 我们可以利用一个由我们控制的 "ScaleFactor" 来代表电流 I
+// 但 Mumax 最好的方式是直接把 I_curr 写死在每个阶段的 loop 里，
+// 或者更高级一点：
+// 我们定义两个场 B_sot_y 和 B_sot_z，然后用系数 I_curr 来缩放它们？
+// 不，最直接的方法是：在每个 Run 阶段前，重新定义 AddFieldTerm (先 Remove 再 Add)，或者使用 Excitation。
+
+// *** 最佳实践修正 ***: 
+// 我们将 SOT 分解为两部分，利用 Mumax 的变量机制。
+// 实际上，我们可以直接用 AddFieldTerm 添加公式，只要公式里的量是 Quantity。
+// 但 I_curr 只是一个数字。
+// 让我们简化：在每个阶段，我们计算好系数，然后重置 AddFieldTerm。
+
+// 辅助函数：设置 SOT 电流
+// 输入: current_ma (mA)
+SetSOTCurrent := func(i_ma){
+    RemoveCustomFields() // 清除旧的 SOT 场
+    
+    if i_ma != 0 {
+        // 计算系数
+        Hy_mag := Zeta_y * i_ma
+        Hz_mag := Zeta_z * i_ma
+        
+        // Bx = -Hy * mz + Hz * my
+        Bx := Add( Mul(Const(-Hy_mag), mz), Mul(Const(Hz_mag), my) )
+        // By = -Hz * mx
+        By := Mul(Const(-Hz_mag), mx)
+        // Bz = Hy * mx
+        Bz := Mul(Const(Hy_mag), mx)
+        
+        AddFieldTerm(Bx, By, Bz)
+    }
+}
+
+// --- 4. Output Settings ---
+// 必须在 Run 之前添加
+TableAdd(m) 
+TableAutoSave(10e-12) // 10ps 记录一次
+
+// --- 5. Simulation: NAND (1, 1) ---
+// Input: 1, 1 => Total I = 16 mA. Expect: Switch to -z.
+
+// Initialize with small tilt to avoid "Dead Point" (Critical!)
+m = Uniform(0.1, 0, 1) 
+Relax()
+SaveAs(m, "m_init")
+
+print("--- Starting NAND (1,1) Simulation ---")
+print("Applying 16 mA...")
+
+// 1. 开启电流 (16mA)
+SetSOTCurrent(16.0)
+
+// 2. 运行脉冲 (0.5 ns)
+Run(0.5e-9)
+
+// 3. 关闭电流
+SetSOTCurrent(0.0)
+
+// 4. 弛豫 (2.0 ns)
+Run(2.0e-9)
+
+// 保存结果
+Save(m)
+SaveAs(m, "m_final")
+print("Done.")

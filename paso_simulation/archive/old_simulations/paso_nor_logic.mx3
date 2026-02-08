@@ -1,0 +1,229 @@
+// ============================================================================
+// PASO NOR Logic Gate Simulation
+// ============================================================================
+// Based on current summation principle
+//
+// NOR Truth Table:
+//   Input A | Input B | Current | Output
+//   --------|---------|---------|--------
+//      0    |    0    |   0 mA  |   1
+//      0    |    1    |   8 mA  |   0
+//      1    |    0    |   8 mA  |   0
+//      1    |    1    |  16 mA  |   0
+//
+// Physical Principle:
+//   - Output state encoded by magnetization direction (±z)
+//   - State '1': +z magnetization (m.z > 0.9)
+//   - State '0': -z magnetization (m.z < -0.9)
+//   - Strategy: Use lower threshold to enable single input switching
+// ============================================================================
+
+// --- Simulation Grid Setup ---
+SetGridSize(64, 32, 5)           // 64x32x5 cells
+SetCellSize(2e-9, 2e-9, 2e-9)   // 2nm per cell
+SetGeom(rect(128e-9, 64e-9))    // 128nm x 64nm rectangle
+
+// --- Material Parameters ---
+Ms_val    := 3.76e5              // Saturation magnetization [A/m]
+H_ani     := 0.55                // Anisotropy field [T] (Round 3: Further increased)
+Aex_val   := 1.5e-11             // Exchange stiffness [J/m]
+Alpha_val := 0.5                 // Gilbert damping
+
+Msat  = Ms_val
+Aex   = Aex_val
+alpha = Alpha_val
+Ku1   = (H_ani * Ms_val) / 2.0   // Uniaxial anisotropy
+AnisU = vector(0, 0, 1)          // Easy axis along +z
+
+// --- Spin-Orbit Torque (SOT) Parameters ---
+// Higher SOT for NOR to enable single input switching
+// Round 3: Increased to 20/-7 to compensate for higher H_ani
+Zeta_y := 20.0e-3                // Field-like torque coefficient [T/mA]
+Zeta_z := -7.0e-3                // Damping-like torque coefficient [T/mA]
+
+// --- Current Settings ---
+CURRENT_SINGLE := 8.0            // Single input current [mA]
+CURRENT_DOUBLE := 16.0           // Double input current [mA]
+
+// --- Pulse Timing ---
+PULSE_DURATION := 0.5e-9         // 500 ps pulse width
+RELAX_TIME     := 1.0e-9         // 1 ns relaxation time
+
+// --- Output Configuration ---
+TableAdd(m)
+TableAutoSave(10e-12)
+
+// --- .OVF File Auto-save Configuration ---
+// Save magnetization snapshots every 50ps for visualization
+AutoSave(m, 50e-12)  // Save .ovf files every 50ps
+
+// ============================================================================
+// SIMULATION WORKFLOW
+// ============================================================================
+print("=================================================")
+print("  PASO NOR Gate Verification")
+print("=================================================")
+
+// =========================================================
+// TEST CASE 1: Logic "00" (No Input)
+// =========================================================
+// Input: A=0, B=0
+// Current: 0mA (no input)
+// Expected: No switching, Output = 1 (m.z > 0.9)
+// =========================================================
+print("")
+print("--- TEST 1: No Input (0mA) ---")
+print("Expected: No switching, Output = 1")
+
+// Step 1: Initialize magnetization to State '1' (+z direction)
+m = Uniform(0.1, 0, 1)
+Relax()
+print("  [Init] Magnetization set to +z (State 1)")
+
+// Step 2: No pulse, just relaxation
+Run(PULSE_DURATION)
+print("  [Wait] No pulse applied (0mA)")
+
+// Step 3: Relaxation
+Run(RELAX_TIME)
+print("  [Relax] System relaxed")
+print("  Result: m.z should remain > 0.9 (State 1)")
+
+// =========================================================
+// TEST CASE 2: Logic "01" (Single Input B)
+// =========================================================
+// Input: A=0, B=1
+// Current: 8mA (one input active)
+// Expected: Switching occurs, Output = 0 (m.z < -0.9)
+// =========================================================
+print("")
+print("--- TEST 2: Single Input B (8mA) ---")
+print("Expected: Switching occurs, Output = 0")
+
+// Step 1: Reset magnetization to State '1' (+z direction)
+m = Uniform(0.1, 0, 1)
+Relax()
+print("  [Init] Magnetization reset to +z (State 1)")
+
+// Step 2: Calculate SOT field for 8mA
+I_test2 := CURRENT_SINGLE
+Hy_test2 := Zeta_y * I_test2
+Hz_test2 := Zeta_z * I_test2
+
+// Step 3: Construct SOT field vector
+Bx_scalar_test2 := Add(Mul(Const(-Hy_test2), m.Comp(2)), Mul(Const(Hz_test2), m.Comp(1)))
+By_scalar_test2 := Mul(Const(-Hz_test2), m.Comp(0))
+Bz_scalar_test2 := Mul(Const(Hy_test2), m.Comp(0))
+
+B_vec_x_test2 := Mul(Bx_scalar_test2, ConstVector(1, 0, 0))
+B_vec_y_test2 := Mul(By_scalar_test2, ConstVector(0, 1, 0))
+B_vec_z_test2 := Mul(Bz_scalar_test2, ConstVector(0, 0, 1))
+B_vec_test2 := Add(B_vec_x_test2, Add(B_vec_y_test2, B_vec_z_test2))
+
+// Step 4: Apply pulse and simulate
+AddFieldTerm(B_vec_test2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+print("  [Pulse] 8mA pulse applied for 500ps")
+
+// Step 5: Relaxation
+Run(RELAX_TIME)
+print("  [Relax] System relaxed")
+print("  Result: m.z should flip to < -0.9 (State 0)")
+
+// =========================================================
+// TEST CASE 3: Logic "10" (Single Input A)
+// =========================================================
+// Input: A=1, B=0
+// Current: 8mA (one input active)
+// Expected: Switching occurs, Output = 0 (m.z < -0.9)
+// =========================================================
+print("")
+print("--- TEST 3: Single Input A (8mA) ---")
+print("Expected: Switching occurs, Output = 0")
+
+// Step 1: Reset magnetization to State '1' (+z direction)
+m = Uniform(0.1, 0, 1)
+Relax()
+print("  [Init] Magnetization reset to +z (State 1)")
+
+// Step 2: Calculate SOT field for 8mA
+I_test3 := CURRENT_SINGLE
+Hy_test3 := Zeta_y * I_test3
+Hz_test3 := Zeta_z * I_test3
+
+// Step 3: Construct SOT field vector
+Bx_scalar_test3 := Add(Mul(Const(-Hy_test3), m.Comp(2)), Mul(Const(Hz_test3), m.Comp(1)))
+By_scalar_test3 := Mul(Const(-Hz_test3), m.Comp(0))
+Bz_scalar_test3 := Mul(Const(Hy_test3), m.Comp(0))
+
+B_vec_x_test3 := Mul(Bx_scalar_test3, ConstVector(1, 0, 0))
+B_vec_y_test3 := Mul(By_scalar_test3, ConstVector(0, 1, 0))
+B_vec_z_test3 := Mul(Bz_scalar_test3, ConstVector(0, 0, 1))
+B_vec_test3 := Add(B_vec_x_test3, Add(B_vec_y_test3, B_vec_z_test3))
+
+// Step 4: Apply pulse and simulate
+AddFieldTerm(B_vec_test3)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+print("  [Pulse] 8mA pulse applied for 500ps")
+
+// Step 5: Relaxation
+Run(RELAX_TIME)
+print("  [Relax] System relaxed")
+print("  Result: m.z should flip to < -0.9 (State 0)")
+
+// =========================================================
+// TEST CASE 4: Logic "11" (Both Inputs Active)
+// =========================================================
+// Input: A=1, B=1
+// Current: 16mA (both inputs active)
+// Expected: Switching occurs, Output = 0 (m.z < -0.9)
+// =========================================================
+print("")
+print("--- TEST 4: Both Inputs (16mA) ---")
+print("Expected: Switching occurs, Output = 0")
+
+// Step 1: Reset magnetization to State '1' (+z direction)
+m = Uniform(0.1, 0, 1)
+Relax()
+print("  [Init] Magnetization reset to +z (State 1)")
+
+// Step 2: Calculate SOT field for 16mA
+I_test4 := CURRENT_DOUBLE
+Hy_test4 := Zeta_y * I_test4
+Hz_test4 := Zeta_z * I_test4
+
+// Step 3: Construct SOT field vector
+Bx_scalar_test4 := Add(Mul(Const(-Hy_test4), m.Comp(2)), Mul(Const(Hz_test4), m.Comp(1)))
+By_scalar_test4 := Mul(Const(-Hz_test4), m.Comp(0))
+Bz_scalar_test4 := Mul(Const(Hy_test4), m.Comp(0))
+
+B_vec_x_test4 := Mul(Bx_scalar_test4, ConstVector(1, 0, 0))
+B_vec_y_test4 := Mul(By_scalar_test4, ConstVector(0, 1, 0))
+B_vec_z_test4 := Mul(Bz_scalar_test4, ConstVector(0, 0, 1))
+B_vec_test4 := Add(B_vec_x_test4, Add(B_vec_y_test4, B_vec_z_test4))
+
+// Step 4: Apply pulse and simulate
+AddFieldTerm(B_vec_test4)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+print("  [Pulse] 16mA pulse applied for 500ps")
+
+// Step 5: Relaxation
+Run(RELAX_TIME)
+print("  [Relax] System relaxed")
+print("  Result: m.z should flip to < -0.9 (State 0)")
+
+// =========================================================
+// Simulation Complete
+// =========================================================
+print("")
+print("=================================================")
+print("  NOR Logic Verification Complete")
+print("  Check m.z values in output table:")
+print("    - Test 1 (00, 0mA):  m.z > +0.9  → Output 1 ✓")
+print("    - Test 2 (01, 8mA):  m.z < -0.9  → Output 0 ✓")
+print("    - Test 3 (10, 8mA):  m.z < -0.9  → Output 0 ✓")
+print("    - Test 4 (11, 16mA): m.z < -0.9  → Output 0 ✓")
+print("=================================================")

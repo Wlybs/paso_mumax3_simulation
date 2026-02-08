@@ -1,0 +1,180 @@
+// ============================================================================
+// PASO Logic Gates - Correct Implementation with Reset Current
+// ============================================================================
+// Physics Rules:
+//   - If mz = +1, Iinput = +16mA flips to -1
+//   - If mz = -1, Iinput = -16mA flips to +1
+// Logic Encoding:
+//   - Logic 0 → -8mA
+//   - Logic 1 → +8mA
+// Reset Current:
+//   - NAND: IC = -16mA (resets to mz = +1)
+//   - NOR:  IC = +16mA (resets to mz = -1)
+// Timing Sequence:
+//   1. Reset pulse (IC)
+//   2. Relax
+//   3. Input pulse (IA + IB)
+//   4. Relax and read output
+// ============================================================================
+
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+
+// --- Material Parameters ---
+Ms_val    := 3.76e5
+H_ani     := 0.575
+Aex_val   := 1.5e-11
+Alpha_val := 0.5
+
+Msat  = Ms_val
+Aex   = Aex_val
+alpha = Alpha_val
+Ku1   = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)
+
+// --- SOT Parameters ---
+Zeta_y := 16.5e-3
+Zeta_z := -5.5e-3
+
+// --- Current Settings ---
+CURRENT_0 := -8.0    // Logic 0
+CURRENT_1 := 8.0     // Logic 1
+
+// --- Timing ---
+PULSE_DURATION := 0.5e-9
+RELAX_TIME     := 1.0e-9
+
+// --- Output ---
+TableAdd(m)
+TableAutoSave(10e-12)
+
+// Helper function to apply SOT field
+func ApplySOTField(current) {
+    Hy := Zeta_y * current
+    Hz := Zeta_z * current
+    Bx := Add(Mul(Const(-Hy), m.Comp(2)), Mul(Const(Hz), m.Comp(1)))
+    By := Mul(Const(-Hz), m.Comp(0))
+    Bz := Mul(Const(Hy), m.Comp(0))
+    B := Add(Mul(Bx, ConstVector(1,0,0)), Add(Mul(By, ConstVector(0,1,0)), Mul(Bz, ConstVector(0,0,1))))
+    AddFieldTerm(B)
+}
+
+// ============================================================================
+// PART 1: NAND GATE
+// ============================================================================
+print("=================================================")
+print("  NAND Gate (IC = -16mA, Initial: mz = +1)")
+print("=================================================")
+
+test_sequence := []int{0, 1, 0, 1}  // 00, 10, 01, 11
+test_labels := []string{"00", "10", "01", "11"}
+
+for i := 0; i < 4; i++ {
+    input_A := test_sequence[2*i]
+    input_B := test_sequence[2*i+1]
+    label := test_labels[i]
+
+    print("\n--- NAND Test " + string(i+1) + ": Input " + label + " ---")
+
+    // Step 1: Reset to +1 using IC = -16mA
+    m = Uniform(0, 0, 1)  // Start from arbitrary state
+    Relax()
+
+    IC_reset := -16.0
+    ApplySOTField(IC_reset)
+    Run(PULSE_DURATION)
+    RemoveCustomFields()
+    Run(RELAX_TIME)
+    print("  After reset: mz = " + sprintf("%.3f", m.average()[2]))
+
+    // Step 2: Apply input IA + IB
+    IA := CURRENT_0
+    if input_A == 1 {
+        IA = CURRENT_1
+    }
+    IB := CURRENT_0
+    if input_B == 1 {
+        IB = CURRENT_1
+    }
+
+    I_input := IA + IB
+    ApplySOTField(I_input)
+    Run(PULSE_DURATION)
+    RemoveCustomFields()
+    Run(RELAX_TIME)
+
+    mz_final := m.average()[2]
+    output := 0
+    if mz_final > 0 {
+        output = 1
+    }
+
+    print("  IA = " + sprintf("%.0f", IA) + "mA, IB = " + sprintf("%.0f", IB) + "mA")
+    print("  I_input = " + sprintf("%.0f", I_input) + "mA")
+    print("  Final mz = " + sprintf("%.3f", mz_final))
+    print("  Output = " + string(output))
+}
+
+print("\n=== NAND Complete ===")
+
+// ============================================================================
+// PART 2: NOR GATE
+// ============================================================================
+print("\n=================================================")
+print("  NOR Gate (IC = +16mA, Initial: mz = -1)")
+print("=================================================")
+
+for i := 0; i < 4; i++ {
+    input_A := test_sequence[2*i]
+    input_B := test_sequence[2*i+1]
+    label := test_labels[i]
+
+    print("\n--- NOR Test " + string(i+1) + ": Input " + label + " ---")
+
+    // Step 1: Reset to -1 using IC = +16mA
+    m = Uniform(0, 0, 1)  // Start from arbitrary state
+    Relax()
+
+    IC_reset := 16.0
+    ApplySOTField(IC_reset)
+    Run(PULSE_DURATION)
+    RemoveCustomFields()
+    Run(RELAX_TIME)
+    print("  After reset: mz = " + sprintf("%.3f", m.average()[2]))
+
+    // Step 2: Apply input IA + IB
+    IA := CURRENT_0
+    if input_A == 1 {
+        IA = CURRENT_1
+    }
+    IB := CURRENT_0
+    if input_B == 1 {
+        IB = CURRENT_1
+    }
+
+    I_input := IA + IB
+    ApplySOTField(I_input)
+    Run(PULSE_DURATION)
+    RemoveCustomFields()
+    Run(RELAX_TIME)
+
+    mz_final := m.average()[2]
+    output := 0
+    if mz_final > 0 {
+        output = 1
+    }
+
+    print("  IA = " + sprintf("%.0f", IA) + "mA, IB = " + sprintf("%.0f", IB) + "mA")
+    print("  I_input = " + sprintf("%.0f", I_input) + "mA")
+    print("  Final mz = " + sprintf("%.3f", mz_final))
+    print("  Output = " + string(output))
+}
+
+print("\n=== NOR Complete ===")
+
+// ============================================================================
+print("\n=================================================")
+print("  All Logic Gates Simulation Complete")
+print("  Reset-then-Input architecture")
+print("=================================================")

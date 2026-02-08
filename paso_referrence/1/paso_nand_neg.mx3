@@ -1,0 +1,88 @@
+// ============================================================================
+// Mumax3 Script: PASO Device Reverse Switching (Logic 0 -> 1)
+// Goal: Switch from -z to +z using Negative Current (-16mA).
+// ============================================================================
+
+// --- 1. Grid & Geometry ---
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+
+// --- 2. Material Parameters (Same as successful forward switch) ---
+Ms_val   := 3.76e5       // A/m
+H_ani    := 0.4          // Tesla (Reduced for easier switching)
+Aex_val  := 1.5e-11      // J/m
+Alpha_val:= 0.5          // High Damping for fast settling
+
+// Assign Parameters
+Msat  = Ms_val
+Aex   = Aex_val
+alpha = Alpha_val
+Ku1   = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)  // PMA
+
+// --- 3. SOT Constants ---
+Zeta_y := 25.0e-3  // T/mA
+Zeta_z := -10.0e-3 // T/mA
+
+// --- 4. Output Settings ---
+TableAdd(m)
+TableAutoSave(10e-12) 
+
+// --- 5. Initialization (Start DOWN) ---
+// Initialize to -z with small x-tilt to avoid dead point
+// Corresponds to Logic '0' state
+m = Uniform(0.1, 0, -1)
+Relax()
+SaveAs(m, "m_init_down")
+
+print("--- Starting Reverse Switching (0 -> 1) ---")
+
+// =========================================================
+// STEP 1: Apply Negative Current (Pulse)
+// =========================================================
+print("Step 1: Pulse -16 mA ON (0.5 ns)")
+
+// 1. Set Negative Current
+// Negative current reverses the spin polarization, pushing m upwards.
+I_pulse := -16.0 
+
+// 2. Calculate field magnitudes
+Hy_mag  := Zeta_y * I_pulse
+Hz_mag  := Zeta_z * I_pulse
+
+// 3. Construct Scalar Components (Formulas remain same, I_pulse sign changes values)
+// Bx = -Hy*mz + Hz*my
+Bx_scalar := Add( Mul(Const(-Hy_mag), m.Comp(2)), Mul(Const(Hz_mag), m.Comp(1)) )
+// By = -Hz*mx
+By_scalar := Mul(Const(-Hz_mag), m.Comp(0))
+// Bz = Hy*mx
+Bz_scalar := Mul(Const(Hy_mag), m.Comp(0))
+
+// 4. Convert to Vector Field
+B_vec_x := Mul(Bx_scalar, ConstVector(1, 0, 0))
+B_vec_y := Mul(By_scalar, ConstVector(0, 1, 0))
+B_vec_z := Mul(Bz_scalar, ConstVector(0, 0, 1))
+
+// 5. Combine and Add
+B_total := Add(B_vec_x, Add(B_vec_y, B_vec_z))
+AddFieldTerm(B_total)
+
+// 6. Run Pulse
+Run(0.5e-9)
+
+// =========================================================
+// STEP 2: Relaxation
+// =========================================================
+print("Step 2: Pulse OFF. Relaxing (1.5 ns)")
+
+// Remove SOT
+RemoveCustomFields()
+
+// Run remaining time
+Run(1.5e-9)
+
+// --- 6. Final Output ---
+Save(m)
+SaveAs(m, "m_final_up")
+print("Simulation Finished.")

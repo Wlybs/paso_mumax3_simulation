@@ -1,0 +1,81 @@
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+
+// --- 2. Material Parameters (Modified for Fast Switching) ---
+Ms_val   := 3.76e5       // A/m
+// [MODIFIED] Lower Anisotropy to make flipping easier
+H_ani    := 0.4          // Tesla (Reduced from 0.7)
+Aex_val  := 1.5e-11      // J/m
+
+// [MODIFIED] High Damping to kill oscillations instantly
+Alpha_val:= 0.5          // Increased from 0.02 to 0.5
+
+// Assign Parameters
+Msat  = Ms_val
+Aex   = Aex_val
+alpha = Alpha_val
+Ku1   = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)  // PMA
+
+// --- 3. SOT Constants (Modified for Stronger Drive) ---
+// [MODIFIED] Boosted efficiencies to ensure crossing the barrier in 0.5ns
+Zeta_y := 25.0e-3  // T/mA (Stronger initial kick)
+Zeta_z := -10.0e-3 // T/mA (Stronger downward push)
+
+// --- 4. Output Settings ---
+TableAdd(m)
+TableAutoSave(10e-12) // 10ps resolution
+
+// --- 5. Initialization ---
+// Start with small tilt to avoid mathematical stagnation
+m = Uniform(0.1, 0, 1)
+Relax()
+SaveAs(m, "m_init")
+
+print("--- Starting Fast Switching Simulation ---")
+
+// =========================================================
+// STEP 1: Apply Current (High Power Pulse)
+// =========================================================
+print("Step 1: Pulse ON (0.5 ns)")
+
+// 1. Calculate field magnitudes
+I_pulse := 16.0 
+Hy_mag  := Zeta_y * I_pulse
+Hz_mag  := Zeta_z * I_pulse
+
+// 2. Construct Scalar Components
+// Bx = -Hy*mz + Hz*my
+Bx_scalar := Add( Mul(Const(-Hy_mag), m.Comp(2)), Mul(Const(Hz_mag), m.Comp(1)) )
+// By = -Hz*mx
+By_scalar := Mul(Const(-Hz_mag), m.Comp(0))
+// Bz = Hy*mx
+Bz_scalar := Mul(Const(Hy_mag), m.Comp(0))
+
+// 3. Convert to Vector Field (API Compliant)
+B_vec_x := Mul(Bx_scalar, ConstVector(1, 0, 0))
+B_vec_y := Mul(By_scalar, ConstVector(0, 1, 0))
+B_vec_z := Mul(Bz_scalar, ConstVector(0, 0, 1))
+
+// 4. Combine and Add
+B_total := Add(B_vec_x, Add(B_vec_y, B_vec_z))
+AddFieldTerm(B_total)
+
+// 5. Run Pulse (Time unchanged as requested)
+Run(0.5e-9)
+TableAutoSave(10e-12)
+// =========================================================
+// STEP 2: Relaxation
+// =========================================================
+print("Step 2: Pulse OFF. Relaxing (1.5 ns)")
+
+// Remove SOT
+RemoveCustomFields()
+
+// Run remaining time (Total 2.0ns)
+Run(1.5e-9)
+TableAutoSave(10e-12)
+// --- 6. Final Output ---
+
+print("Simulation Finished.")

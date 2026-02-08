@@ -1,0 +1,246 @@
+//mumax 3.11.1 [windows_amd64 go1.22.4(gc) CUDA-12.6]
+//commit hash: ee077035
+//CPU info: Unknown, Error: exec: "wmic": executable file not found in %PATH%
+//GPU info: NVIDIA GeForce RTX 4060 Laptop GPU(8187MB), CUDA Driver 12.7, cc=8.9, using cc=75 PTX
+//OS  info: Windows OS, Hostname: Peter_Y7000P
+//Timestamp: 2026-02-06 22:06:44
+//(c) Arne Vansteenkiste, Dynamat LAB, Ghent University, Belgium
+//This is free software without any warranty. See license.txt
+//********************************************************************//
+//  If you use mumax in any work or publication,                      //
+//  we kindly ask you to cite the references in references.bib        //
+//********************************************************************//
+//output directory: paso_unified_logic.out/
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+Ms_val := 3.76e5
+H_ani := 0.575
+Aex_val := 1.5e-11
+Alpha_val := 0.5
+Msat = Ms_val
+Aex = Aex_val
+alpha = Alpha_val
+Ku1 = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)
+Zeta_y := 16.5e-3
+Zeta_z := -5.5e-3
+CURRENT_SINGLE := 8.0
+CURRENT_DOUBLE := 16.0
+BIAS_NAND := -4.0
+BIAS_NOR := 4.0
+PULSE_DURATION := 0.5e-9
+RELAX_TIME := 1.0e-9
+TableAdd(m)
+TableAutoSave(10e-12)
+print("=================================================")
+//=================================================
+print("  PASO Unified Logic - NAND with Bias Current")
+//  PASO Unified Logic - NAND with Bias Current
+print("  Device Parameters: H_ani=0.575T, SOT=16.5/-5.5")
+//  Device Parameters: H_ani=0.575T, SOT=16.5/-5.5
+print("  Bias Current: -4mA (Reverse)")
+//  Bias Current: -4mA (Reverse)
+print("=================================================")
+//=================================================
+print("")
+//
+print("--- NAND Test 1: Input 00 (Total: 0-4 = -4mA) ---")
+//--- NAND Test 1: Input 00 (Total: 0-4 = -4mA) ---
+m = Uniform(0.1, 0, 1)
+Relax()
+print("  [Init] m.z = +1 (State 1)")
+//  [Init] m.z = +1 (State 1)
+I_nand1 := 0.0 + BIAS_NAND
+Hy_nand1 := Zeta_y * I_nand1
+Hz_nand1 := Zeta_z * I_nand1
+Bx_nand1 := Add(Mul(Const(-Hy_nand1), m.Comp(2)), Mul(Const(Hz_nand1), m.Comp(1)))
+By_nand1 := Mul(Const(-Hz_nand1), m.Comp(0))
+Bz_nand1 := Mul(Const(Hy_nand1), m.Comp(0))
+B_vec_nand1 := Add(Mul(Bx_nand1, ConstVector(1, 0, 0)), Add(Mul(By_nand1, ConstVector(0, 1, 0)), Mul(Bz_nand1, ConstVector(0, 0, 1))))
+AddFieldTerm(B_vec_nand1)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  Expected: No switch → Output 1")
+//  Expected: No switch → Output 1
+print("")
+//
+print("--- NAND Test 2: Input 01 (Total: 8-4 = 4mA) ---")
+//--- NAND Test 2: Input 01 (Total: 8-4 = 4mA) ---
+m = Uniform(0.1, 0, 1)
+Relax()
+I_nand2 := CURRENT_SINGLE + BIAS_NAND
+Hy_nand2 := Zeta_y * I_nand2
+Hz_nand2 := Zeta_z * I_nand2
+Bx_nand2 := Add(Mul(Const(-Hy_nand2), m.Comp(2)), Mul(Const(Hz_nand2), m.Comp(1)))
+By_nand2 := Mul(Const(-Hz_nand2), m.Comp(0))
+Bz_nand2 := Mul(Const(Hy_nand2), m.Comp(0))
+B_vec_nand2 := Add(Mul(Bx_nand2, ConstVector(1, 0, 0)), Add(Mul(By_nand2, ConstVector(0, 1, 0)), Mul(Bz_nand2, ConstVector(0, 0, 1))))
+AddFieldTerm(B_vec_nand2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  Expected: No switch → Output 1")
+//  Expected: No switch → Output 1
+print("")
+//
+print("--- NAND Test 3: Input 10 (Total: 8-4 = 4mA) ---")
+//--- NAND Test 3: Input 10 (Total: 8-4 = 4mA) ---
+m = Uniform(0.1, 0, 1)
+Relax()
+I_nand3 := CURRENT_SINGLE + BIAS_NAND
+Hy_nand3 := Zeta_y * I_nand3
+Hz_nand3 := Zeta_z * I_nand3
+Bx_nand3 := Add(Mul(Const(-Hy_nand3), m.Comp(2)), Mul(Const(Hz_nand3), m.Comp(1)))
+By_nand3 := Mul(Const(-Hz_nand3), m.Comp(0))
+Bz_nand3 := Mul(Const(Hy_nand3), m.Comp(0))
+B_vec_nand3 := Add(Mul(Bx_nand3, ConstVector(1, 0, 0)), Add(Mul(By_nand3, ConstVector(0, 1, 0)), Mul(Bz_nand3, ConstVector(0, 0, 1))))
+AddFieldTerm(B_vec_nand3)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  Expected: No switch → Output 1")
+//  Expected: No switch → Output 1
+print("")
+//
+print("--- NAND Test 4: Input 11 (Total: 16-4 = 12mA) ---")
+//--- NAND Test 4: Input 11 (Total: 16-4 = 12mA) ---
+m = Uniform(0.1, 0, 1)
+Relax()
+I_nand4 := CURRENT_DOUBLE + BIAS_NAND
+Hy_nand4 := Zeta_y * I_nand4
+Hz_nand4 := Zeta_z * I_nand4
+Bx_nand4 := Add(Mul(Const(-Hy_nand4), m.Comp(2)), Mul(Const(Hz_nand4), m.Comp(1)))
+By_nand4 := Mul(Const(-Hz_nand4), m.Comp(0))
+Bz_nand4 := Mul(Const(Hy_nand4), m.Comp(0))
+B_vec_nand4 := Add(Mul(Bx_nand4, ConstVector(1, 0, 0)), Add(Mul(By_nand4, ConstVector(0, 1, 0)), Mul(Bz_nand4, ConstVector(0, 0, 1))))
+AddFieldTerm(B_vec_nand4)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  Expected: Switch → Output 0")
+//  Expected: Switch → Output 0
+print("")
+//
+print("=== NAND Tests Complete ===")
+//=== NAND Tests Complete ===
+print("")
+//
+print("=================================================")
+//=================================================
+print("  PASO Unified Logic - NOR with Bias Current")
+//  PASO Unified Logic - NOR with Bias Current
+print("  Device Parameters: H_ani=0.575T, SOT=16.5/-5.5")
+//  Device Parameters: H_ani=0.575T, SOT=16.5/-5.5
+print("  Bias Current: +4mA (Forward)")
+//  Bias Current: +4mA (Forward)
+print("=================================================")
+//=================================================
+print("")
+//
+print("--- NOR Test 1: Input 00 (Total: 0+4 = 4mA) ---")
+//--- NOR Test 1: Input 00 (Total: 0+4 = 4mA) ---
+m = Uniform(0.1, 0, 1)
+Relax()
+I_nor1 := 0.0 + BIAS_NOR
+Hy_nor1 := Zeta_y * I_nor1
+Hz_nor1 := Zeta_z * I_nor1
+Bx_nor1 := Add(Mul(Const(-Hy_nor1), m.Comp(2)), Mul(Const(Hz_nor1), m.Comp(1)))
+By_nor1 := Mul(Const(-Hz_nor1), m.Comp(0))
+Bz_nor1 := Mul(Const(Hy_nor1), m.Comp(0))
+B_vec_nor1 := Add(Mul(Bx_nor1, ConstVector(1, 0, 0)), Add(Mul(By_nor1, ConstVector(0, 1, 0)), Mul(Bz_nor1, ConstVector(0, 0, 1))))
+AddFieldTerm(B_vec_nor1)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  Expected: No switch → Output 1")
+//  Expected: No switch → Output 1
+print("")
+//
+print("--- NOR Test 2: Input 01 (Total: 8+4 = 12mA) ---")
+//--- NOR Test 2: Input 01 (Total: 8+4 = 12mA) ---
+m = Uniform(0.1, 0, 1)
+Relax()
+I_nor2 := CURRENT_SINGLE + BIAS_NOR
+Hy_nor2 := Zeta_y * I_nor2
+Hz_nor2 := Zeta_z * I_nor2
+Bx_nor2 := Add(Mul(Const(-Hy_nor2), m.Comp(2)), Mul(Const(Hz_nor2), m.Comp(1)))
+By_nor2 := Mul(Const(-Hz_nor2), m.Comp(0))
+Bz_nor2 := Mul(Const(Hy_nor2), m.Comp(0))
+B_vec_nor2 := Add(Mul(Bx_nor2, ConstVector(1, 0, 0)), Add(Mul(By_nor2, ConstVector(0, 1, 0)), Mul(Bz_nor2, ConstVector(0, 0, 1))))
+AddFieldTerm(B_vec_nor2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  Expected: Switch → Output 0")
+//  Expected: Switch → Output 0
+print("")
+//
+print("--- NOR Test 3: Input 10 (Total: 8+4 = 12mA) ---")
+//--- NOR Test 3: Input 10 (Total: 8+4 = 12mA) ---
+m = Uniform(0.1, 0, 1)
+Relax()
+I_nor3 := CURRENT_SINGLE + BIAS_NOR
+Hy_nor3 := Zeta_y * I_nor3
+Hz_nor3 := Zeta_z * I_nor3
+Bx_nor3 := Add(Mul(Const(-Hy_nor3), m.Comp(2)), Mul(Const(Hz_nor3), m.Comp(1)))
+By_nor3 := Mul(Const(-Hz_nor3), m.Comp(0))
+Bz_nor3 := Mul(Const(Hy_nor3), m.Comp(0))
+B_vec_nor3 := Add(Mul(Bx_nor3, ConstVector(1, 0, 0)), Add(Mul(By_nor3, ConstVector(0, 1, 0)), Mul(Bz_nor3, ConstVector(0, 0, 1))))
+AddFieldTerm(B_vec_nor3)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  Expected: Switch → Output 0")
+//  Expected: Switch → Output 0
+print("")
+//
+print("--- NOR Test 4: Input 11 (Total: 16+4 = 20mA) ---")
+//--- NOR Test 4: Input 11 (Total: 16+4 = 20mA) ---
+m = Uniform(0.1, 0, 1)
+Relax()
+I_nor4 := CURRENT_DOUBLE + BIAS_NOR
+Hy_nor4 := Zeta_y * I_nor4
+Hz_nor4 := Zeta_z * I_nor4
+Bx_nor4 := Add(Mul(Const(-Hy_nor4), m.Comp(2)), Mul(Const(Hz_nor4), m.Comp(1)))
+By_nor4 := Mul(Const(-Hz_nor4), m.Comp(0))
+Bz_nor4 := Mul(Const(Hy_nor4), m.Comp(0))
+B_vec_nor4 := Add(Mul(Bx_nor4, ConstVector(1, 0, 0)), Add(Mul(By_nor4, ConstVector(0, 1, 0)), Mul(Bz_nor4, ConstVector(0, 0, 1))))
+AddFieldTerm(B_vec_nor4)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  Expected: Switch → Output 0")
+//  Expected: Switch → Output 0
+print("")
+//
+print("=== NOR Tests Complete ===")
+//=== NOR Tests Complete ===
+print("")
+//
+print("=================================================")
+//=================================================
+print("  Unified Logic Simulation Complete")
+//  Unified Logic Simulation Complete
+print("=================================================")
+//=================================================
+print("  Single Device, Dual Function:")
+//  Single Device, Dual Function:
+print("    - Same H_ani (0.575T)")
+//    - Same H_ani (0.575T)
+print("    - Same SOT (16.5/-5.5 mT/mA)")
+//    - Same SOT (16.5/-5.5 mT/mA)
+print("    - Different bias currents:")
+//    - Different bias currents:
+print("      * NAND: -4mA (raises threshold)")
+//      * NAND: -4mA (raises threshold)
+print("      * NOR:  +4mA (lowers threshold)")
+//      * NOR:  +4mA (lowers threshold)
+print("=================================================")
+//=================================================
+//********************************************************************//
+//Please cite the following references, relevant for your simulation. //
+//See bibtex file in output folder for justification.                 //
+//********************************************************************//
+//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).

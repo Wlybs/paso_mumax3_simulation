@@ -1,0 +1,258 @@
+// ============================================================================
+// PASO Logic Gates - Fig 4 Optimized Version
+// ============================================================================
+// Requirements:
+//   - NAND: Initial state +z, IC = -16mA
+//   - NOR:  Initial state -z, IC = +16mA
+//   - NOT:  Initial state -z, IC = 0mA, IA = IB
+//   - Input encoding: 0 → -8mA, 1 → +8mA
+//   - Optimize H_ani and SOT to make 0mA switchable
+// ============================================================================
+
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+
+// --- Optimized Material Parameters ---
+// Lower H_ani to enable 0mA switching
+Ms_val    := 3.76e5
+H_ani     := 0.45                // Reduced from 0.575 to enable 0mA switching
+Aex_val   := 1.5e-11
+Alpha_val := 0.5
+
+Msat  = Ms_val
+Aex   = Aex_val
+alpha = Alpha_val
+Ku1   = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)
+
+// --- Optimized SOT Parameters ---
+// Increase SOT for stronger switching capability
+Zeta_y := 20.0e-3                // Increased from 16.5
+Zeta_z := -7.0e-3                // Increased from -5.5
+
+// --- Current Settings ---
+CURRENT_0 := -8.0                // Logic 0
+CURRENT_1 := 8.0                 // Logic 1
+BIAS_NAND := -16.0
+BIAS_NOR  := 16.0
+BIAS_NOT  := 0.0
+
+PULSE_DURATION := 0.5e-9
+RELAX_TIME     := 1.0e-9
+
+TableAdd(m)
+TableAutoSave(10e-12)
+
+// ============================================================================
+// PART 1: NAND GATE - Initial state: +z (m.z = 1)
+// ============================================================================
+print("=================================================")
+print("  NAND Gate (IC = -16mA, Init: +z)")
+print("=================================================")
+
+// Test 1: 00
+print("\n--- NAND Test 1: Input 00 ---")
+m = Uniform(0.1, 0, 1)           // Initialize to +z
+Relax()
+
+I_nand_1 := CURRENT_0 + CURRENT_0 + BIAS_NAND  // -32mA
+Hy_1 := Zeta_y * I_nand_1
+Hz_1 := Zeta_z * I_nand_1
+Bx_1 := Add(Mul(Const(-Hy_1), m.Comp(2)), Mul(Const(Hz_1), m.Comp(1)))
+By_1 := Mul(Const(-Hz_1), m.Comp(0))
+Bz_1 := Mul(Const(Hy_1), m.Comp(0))
+B_1 := Add(Mul(Bx_1, ConstVector(1,0,0)), Add(Mul(By_1, ConstVector(0,1,0)), Mul(Bz_1, ConstVector(0,0,1))))
+AddFieldTerm(B_1)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = -32mA, Expected: Output 1 (m.z > 0)")
+
+// Test 2: 01
+print("\n--- NAND Test 2: Input 01 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_nand_2 := CURRENT_0 + CURRENT_1 + BIAS_NAND  // -16mA
+Hy_2 := Zeta_y * I_nand_2
+Hz_2 := Zeta_z * I_nand_2
+Bx_2 := Add(Mul(Const(-Hy_2), m.Comp(2)), Mul(Const(Hz_2), m.Comp(1)))
+By_2 := Mul(Const(-Hz_2), m.Comp(0))
+Bz_2 := Mul(Const(Hy_2), m.Comp(0))
+B_2 := Add(Mul(Bx_2, ConstVector(1,0,0)), Add(Mul(By_2, ConstVector(0,1,0)), Mul(Bz_2, ConstVector(0,0,1))))
+AddFieldTerm(B_2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = -16mA, Expected: Output 1 (m.z > 0)")
+
+// Test 3: 10
+print("\n--- NAND Test 3: Input 10 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_nand_3 := CURRENT_1 + CURRENT_0 + BIAS_NAND  // -16mA
+Hy_3 := Zeta_y * I_nand_3
+Hz_3 := Zeta_z * I_nand_3
+Bx_3 := Add(Mul(Const(-Hy_3), m.Comp(2)), Mul(Const(Hz_3), m.Comp(1)))
+By_3 := Mul(Const(-Hz_3), m.Comp(0))
+Bz_3 := Mul(Const(Hy_3), m.Comp(0))
+B_3 := Add(Mul(Bx_3, ConstVector(1,0,0)), Add(Mul(By_3, ConstVector(0,1,0)), Mul(Bz_3, ConstVector(0,0,1))))
+AddFieldTerm(B_3)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = -16mA, Expected: Output 1 (m.z > 0)")
+
+// Test 4: 11 (Critical test - 0mA must switch!)
+print("\n--- NAND Test 4: Input 11 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_nand_4 := CURRENT_1 + CURRENT_1 + BIAS_NAND  // 0mA
+Hy_4 := Zeta_y * I_nand_4
+Hz_4 := Zeta_z * I_nand_4
+Bx_4 := Add(Mul(Const(-Hy_4), m.Comp(2)), Mul(Const(Hz_4), m.Comp(1)))
+By_4 := Mul(Const(-Hz_4), m.Comp(0))
+Bz_4 := Mul(Const(Hy_4), m.Comp(0))
+B_4 := Add(Mul(Bx_4, ConstVector(1,0,0)), Add(Mul(By_4, ConstVector(0,1,0)), Mul(Bz_4, ConstVector(0,0,1))))
+AddFieldTerm(B_4)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = 0mA, Expected: Output 0 (m.z < 0)")
+
+print("\n=== NAND Complete ===")
+
+// ============================================================================
+// PART 2: NOR GATE - Initial state: -z (m.z = -1)
+// ============================================================================
+print("\n=================================================")
+print("  NOR Gate (IC = +16mA, Init: -z)")
+print("=================================================")
+
+// Test 1: 00
+print("\n--- NOR Test 1: Input 00 ---")
+m = Uniform(0.1, 0, -1)          // Initialize to -z
+Relax()
+
+I_nor_1 := CURRENT_0 + CURRENT_0 + BIAS_NOR  // 0mA
+Hy_nor_1 := Zeta_y * I_nor_1
+Hz_nor_1 := Zeta_z * I_nor_1
+Bx_nor_1 := Add(Mul(Const(-Hy_nor_1), m.Comp(2)), Mul(Const(Hz_nor_1), m.Comp(1)))
+By_nor_1 := Mul(Const(-Hz_nor_1), m.Comp(0))
+Bz_nor_1 := Mul(Const(Hy_nor_1), m.Comp(0))
+B_nor_1 := Add(Mul(Bx_nor_1, ConstVector(1,0,0)), Add(Mul(By_nor_1, ConstVector(0,1,0)), Mul(Bz_nor_1, ConstVector(0,0,1))))
+AddFieldTerm(B_nor_1)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = 0mA, Expected: Output 1 (m.z > 0)")
+
+// Test 2: 01
+print("\n--- NOR Test 2: Input 01 ---")
+m = Uniform(0.1, 0, -1)
+Relax()
+
+I_nor_2 := CURRENT_0 + CURRENT_1 + BIAS_NOR  // +16mA
+Hy_nor_2 := Zeta_y * I_nor_2
+Hz_nor_2 := Zeta_z * I_nor_2
+Bx_nor_2 := Add(Mul(Const(-Hy_nor_2), m.Comp(2)), Mul(Const(Hz_nor_2), m.Comp(1)))
+By_nor_2 := Mul(Const(-Hz_nor_2), m.Comp(0))
+Bz_nor_2 := Mul(Const(Hy_nor_2), m.Comp(0))
+B_nor_2 := Add(Mul(Bx_nor_2, ConstVector(1,0,0)), Add(Mul(By_nor_2, ConstVector(0,1,0)), Mul(Bz_nor_2, ConstVector(0,0,1))))
+AddFieldTerm(B_nor_2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = +16mA, Expected: Output 0 (m.z < 0)")
+
+// Test 3: 10
+print("\n--- NOR Test 3: Input 10 ---")
+m = Uniform(0.1, 0, -1)
+Relax()
+
+I_nor_3 := CURRENT_1 + CURRENT_0 + BIAS_NOR  // +16mA
+Hy_nor_3 := Zeta_y * I_nor_3
+Hz_nor_3 := Zeta_z * I_nor_3
+Bx_nor_3 := Add(Mul(Const(-Hy_nor_3), m.Comp(2)), Mul(Const(Hz_nor_3), m.Comp(1)))
+By_nor_3 := Mul(Const(-Hz_nor_3), m.Comp(0))
+Bz_nor_3 := Mul(Const(Hy_nor_3), m.Comp(0))
+B_nor_3 := Add(Mul(Bx_nor_3, ConstVector(1,0,0)), Add(Mul(By_nor_3, ConstVector(0,1,0)), Mul(Bz_nor_3, ConstVector(0,0,1))))
+AddFieldTerm(B_nor_3)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = +16mA, Expected: Output 0 (m.z < 0)")
+
+// Test 4: 11
+print("\n--- NOR Test 4: Input 11 ---")
+m = Uniform(0.1, 0, -1)
+Relax()
+
+I_nor_4 := CURRENT_1 + CURRENT_1 + BIAS_NOR  // +32mA
+Hy_nor_4 := Zeta_y * I_nor_4
+Hz_nor_4 := Zeta_z * I_nor_4
+Bx_nor_4 := Add(Mul(Const(-Hy_nor_4), m.Comp(2)), Mul(Const(Hz_nor_4), m.Comp(1)))
+By_nor_4 := Mul(Const(-Hz_nor_4), m.Comp(0))
+Bz_nor_4 := Mul(Const(Hy_nor_4), m.Comp(0))
+B_nor_4 := Add(Mul(Bx_nor_4, ConstVector(1,0,0)), Add(Mul(By_nor_4, ConstVector(0,1,0)), Mul(Bz_nor_4, ConstVector(0,0,1))))
+AddFieldTerm(B_nor_4)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = +32mA, Expected: Output 0 (m.z < 0)")
+
+print("\n=== NOR Complete ===")
+
+// ============================================================================
+// PART 3: NOT GATE - Initial state: -z, IA = IB, IC = 0
+// ============================================================================
+print("\n=================================================")
+print("  NOT Gate (IC = 0mA, Init: -z, IA = IB)")
+print("=================================================")
+
+// Test 1: Input 0 (both IA and IB = -8mA)
+print("\n--- NOT Test 1: Input 0 ---")
+m = Uniform(0.1, 0, -1)          // Initialize to -z
+Relax()
+
+I_not_1 := CURRENT_0 + CURRENT_0 + BIAS_NOT  // -16mA
+Hy_not_1 := Zeta_y * I_not_1
+Hz_not_1 := Zeta_z * I_not_1
+Bx_not_1 := Add(Mul(Const(-Hy_not_1), m.Comp(2)), Mul(Const(Hz_not_1), m.Comp(1)))
+By_not_1 := Mul(Const(-Hz_not_1), m.Comp(0))
+Bz_not_1 := Mul(Const(Hy_not_1), m.Comp(0))
+B_not_1 := Add(Mul(Bx_not_1, ConstVector(1,0,0)), Add(Mul(By_not_1, ConstVector(0,1,0)), Mul(Bz_not_1, ConstVector(0,0,1))))
+AddFieldTerm(B_not_1)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  IA=IB=-8mA, I_total = -16mA, Expected: Output 1 (m.z > 0)")
+
+// Test 2: Input 1 (both IA and IB = +8mA)
+print("\n--- NOT Test 2: Input 1 ---")
+m = Uniform(0.1, 0, -1)
+Relax()
+
+I_not_2 := CURRENT_1 + CURRENT_1 + BIAS_NOT  // +16mA
+Hy_not_2 := Zeta_y * I_not_2
+Hz_not_2 := Zeta_z * I_not_2
+Bx_not_2 := Add(Mul(Const(-Hy_not_2), m.Comp(2)), Mul(Const(Hz_not_2), m.Comp(1)))
+By_not_2 := Mul(Const(-Hz_not_2), m.Comp(0))
+Bz_not_2 := Mul(Const(Hy_not_2), m.Comp(0))
+B_not_2 := Add(Mul(Bx_not_2, ConstVector(1,0,0)), Add(Mul(By_not_2, ConstVector(0,1,0)), Mul(Bz_not_2, ConstVector(0,0,1))))
+AddFieldTerm(B_not_2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  IA=IB=+8mA, I_total = +16mA, Expected: Output 0 (m.z < 0)")
+
+print("\n=== NOT Complete ===")
+
+// ============================================================================
+print("\n=================================================")
+print("  All Logic Gates Simulation Complete")
+print("  Parameters: H_ani=0.45T, SOT=20/-7 mT/mA")
+print("=================================================")

@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mumax3:*)",
+      "Bash(test:*)",
+      "Bash(python:*)",
+      "Bash(pip install:*)",
+      "Bash(ls:*)",
+      "Bash(dir:*)",
+      "Bash(findstr:*)",
+      "WebSearch",
+      "WebFetch(domain:www.science.org)",
+      "WebFetch(domain:arxiv.org)",
+      "Bash(if [ -f \"paso_fig4_style.out/table.txt\" ])",
+      "Bash(then echo \"Simulation complete\")",
+      "Bash(else echo \"Still running...\")",
+      "Bash(fi)",
+      "Bash(if [ -f \"paso_fig4_optimized.out/table.txt\" ])",
+      "Bash(then wc -l paso_fig4_optimized.out/table.txt)",
+      "Bash(find:*)",
+      "Bash(timeout 20 tail:*)",
+      "Bash(done)",
+      "Bash(cat:*)",
+      "Bash(del A0B0_waveform.png A0B1_waveform.png A1B0_waveform.png A1B1_waveform.png A1B1_waveform_correct.png)",
+      "Bash(wc:*)",
+      "Bash(tee:*)"
+    ]
+  }
+}

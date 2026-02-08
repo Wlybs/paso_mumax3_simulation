@@ -1,0 +1,178 @@
+//mumax 3.11.1 [windows_amd64 go1.22.4(gc) CUDA-12.6]
+//commit hash: ee077035
+//CPU info: Unknown, Error: exec: "wmic": executable file not found in %PATH%
+//GPU info: NVIDIA GeForce RTX 4060 Laptop GPU(8187MB), CUDA Driver 12.7, cc=8.9, using cc=75 PTX
+//OS  info: Windows OS, Hostname: Peter_Y7000P
+//Timestamp: 2026-02-08 10:33:14
+//(c) Arne Vansteenkiste, Dynamat LAB, Ghent University, Belgium
+//This is free software without any warranty. See license.txt
+//********************************************************************//
+//  If you use mumax in any work or publication,                      //
+//  we kindly ask you to cite the references in references.bib        //
+//********************************************************************//
+//output directory: paso_nand.out/
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+Ms_val := 3.76e5
+H_ani := 0.575
+Aex_val := 1.5e-11
+Alpha_val := 0.5
+Msat = Ms_val
+Aex = Aex_val
+alpha = Alpha_val
+Ku1 = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)
+Zeta_y := 16.5e-3
+Zeta_z := -5.5e-3
+CURRENT_0 := -8.0
+CURRENT_1 := 8.0
+IC_RESET := -16.0
+PULSE_DURATION := 0.5e-9
+RELAX_TIME := 1.0e-9
+TableAdd(m)
+TableAutoSave(10e-12)
+AutoSave(m, 50e-12)
+print("=================================================")
+//=================================================
+print("  NAND Gate - Reset Current Architecture")
+//  NAND Gate - Reset Current Architecture
+print("  IC = -16mA (reset to mz = +1)")
+//  IC = -16mA (reset to mz = +1)
+print("  Auto-saving .ovf files every 50ps")
+//  Auto-saving .ovf files every 50ps
+print("=================================================")
+//=================================================
+print("\n--- NAND Test 1: Input 00 ---")
+//\n--- NAND Test 1: Input 00 ---
+m = Uniform(0.1, 0, 1)
+Relax()
+Save(m)
+Hy_reset := Zeta_y * IC_RESET
+Hz_reset := Zeta_z * IC_RESET
+Bx_reset := Add(Mul(Const(-Hy_reset), m.Comp(2)), Mul(Const(Hz_reset), m.Comp(1)))
+By_reset := Mul(Const(-Hz_reset), m.Comp(0))
+Bz_reset := Mul(Const(Hy_reset), m.Comp(0))
+B_reset := Add(Mul(Bx_reset, ConstVector(1, 0, 0)), Add(Mul(By_reset, ConstVector(0, 1, 0)), Mul(Bz_reset, ConstVector(0, 0, 1))))
+AddFieldTerm(B_reset)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+IA_1 := CURRENT_0
+IB_1 := CURRENT_0
+I_input_1 := IA_1 + IB_1
+Hy_1 := Zeta_y * I_input_1
+Hz_1 := Zeta_z * I_input_1
+Bx_1 := Add(Mul(Const(-Hy_1), m.Comp(2)), Mul(Const(Hz_1), m.Comp(1)))
+By_1 := Mul(Const(-Hz_1), m.Comp(0))
+Bz_1 := Mul(Const(Hy_1), m.Comp(0))
+B_1 := Add(Mul(Bx_1, ConstVector(1, 0, 0)), Add(Mul(By_1, ConstVector(0, 1, 0)), Mul(Bz_1, ConstVector(0, 0, 1))))
+AddFieldTerm(B_1)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA = -8mA, IB = -8mA, I_input = -16mA")
+//  IA = -8mA, IB = -8mA, I_input = -16mA
+print("  Expected: Output 1 (mz > 0)")
+//  Expected: Output 1 (mz > 0)
+print("\n--- NAND Test 2: Input 10 ---")
+//\n--- NAND Test 2: Input 10 ---
+m = Uniform(0.1, 0, 1)
+Relax()
+Save(m)
+AddFieldTerm(B_reset)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+IA_2 := CURRENT_1
+IB_2 := CURRENT_0
+I_input_2 := IA_2 + IB_2
+Hy_2 := Zeta_y * I_input_2
+Hz_2 := Zeta_z * I_input_2
+Bx_2 := Add(Mul(Const(-Hy_2), m.Comp(2)), Mul(Const(Hz_2), m.Comp(1)))
+By_2 := Mul(Const(-Hz_2), m.Comp(0))
+Bz_2 := Mul(Const(Hy_2), m.Comp(0))
+B_2 := Add(Mul(Bx_2, ConstVector(1, 0, 0)), Add(Mul(By_2, ConstVector(0, 1, 0)), Mul(Bz_2, ConstVector(0, 0, 1))))
+AddFieldTerm(B_2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA = +8mA, IB = -8mA, I_input = 0mA")
+//  IA = +8mA, IB = -8mA, I_input = 0mA
+print("  Expected: Output 1 (mz > 0)")
+//  Expected: Output 1 (mz > 0)
+print("\n--- NAND Test 3: Input 01 ---")
+//\n--- NAND Test 3: Input 01 ---
+m = Uniform(0.1, 0, 1)
+Relax()
+Save(m)
+AddFieldTerm(B_reset)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+IA_3 := CURRENT_0
+IB_3 := CURRENT_1
+I_input_3 := IA_3 + IB_3
+Hy_3 := Zeta_y * I_input_3
+Hz_3 := Zeta_z * I_input_3
+Bx_3 := Add(Mul(Const(-Hy_3), m.Comp(2)), Mul(Const(Hz_3), m.Comp(1)))
+By_3 := Mul(Const(-Hz_3), m.Comp(0))
+Bz_3 := Mul(Const(Hy_3), m.Comp(0))
+B_3 := Add(Mul(Bx_3, ConstVector(1, 0, 0)), Add(Mul(By_3, ConstVector(0, 1, 0)), Mul(Bz_3, ConstVector(0, 0, 1))))
+AddFieldTerm(B_3)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA = -8mA, IB = +8mA, I_input = 0mA")
+//  IA = -8mA, IB = +8mA, I_input = 0mA
+print("  Expected: Output 1 (mz > 0)")
+//  Expected: Output 1 (mz > 0)
+print("\n--- NAND Test 4: Input 11 ---")
+//\n--- NAND Test 4: Input 11 ---
+m = Uniform(0.1, 0, 1)
+Relax()
+Save(m)
+AddFieldTerm(B_reset)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+IA_4 := CURRENT_1
+IB_4 := CURRENT_1
+I_input_4 := IA_4 + IB_4
+Hy_4 := Zeta_y * I_input_4
+Hz_4 := Zeta_z * I_input_4
+Bx_4 := Add(Mul(Const(-Hy_4), m.Comp(2)), Mul(Const(Hz_4), m.Comp(1)))
+By_4 := Mul(Const(-Hz_4), m.Comp(0))
+Bz_4 := Mul(Const(Hy_4), m.Comp(0))
+B_4 := Add(Mul(Bx_4, ConstVector(1, 0, 0)), Add(Mul(By_4, ConstVector(0, 1, 0)), Mul(Bz_4, ConstVector(0, 0, 1))))
+AddFieldTerm(B_4)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Save(m)
+Run(RELAX_TIME)
+Save(m)
+print("  IA = +8mA, IB = +8mA, I_input = +16mA")
+//  IA = +8mA, IB = +8mA, I_input = +16mA
+print("  Expected: Output 0 (mz < 0) - CRITICAL FLIP")
+//  Expected: Output 0 (mz < 0) - CRITICAL FLIP
+print("\n=== NAND Complete ===")
+//\n=== NAND Complete ===
+//********************************************************************//
+//Please cite the following references, relevant for your simulation. //
+//See bibtex file in output folder for justification.                 //
+//********************************************************************//
+//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).

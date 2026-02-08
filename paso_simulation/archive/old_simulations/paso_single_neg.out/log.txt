@@ -1,0 +1,61 @@
+//mumax 3.11.1 [windows_amd64 go1.22.4(gc) CUDA-12.6]
+//commit hash: ee077035
+//CPU info: Unknown, Error: exec: "wmic": executable file not found in %PATH%
+//GPU info: NVIDIA GeForce RTX 4060 Laptop GPU(8187MB), CUDA Driver 12.7, cc=8.9, using cc=75 PTX
+//OS  info: Windows OS, Hostname: Peter_Y7000P
+//Timestamp: 2026-02-06 21:11:57
+//(c) Arne Vansteenkiste, Dynamat LAB, Ghent University, Belgium
+//This is free software without any warranty. See license.txt
+//********************************************************************//
+//  If you use mumax in any work or publication,                      //
+//  we kindly ask you to cite the references in references.bib        //
+//********************************************************************//
+//output directory: paso_single_neg.out/
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+Ms_val := 3.76e5
+H_ani := 0.6
+Aex_val := 1.5e-11
+Alpha_val := 0.5
+Msat = Ms_val
+Aex = Aex_val
+alpha = Alpha_val
+Ku1 = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)
+Zeta_y := 13.0e-3
+Zeta_z := -4.0e-3
+TableAdd(m)
+TableAutoSave(10e-12)
+m = Uniform(0.1, 0, -1)
+Relax()
+SaveAs(m, "m_init_down")
+print("--- Starting Reverse Switching (0 -> 1) ---")
+//--- Starting Reverse Switching (0 -> 1) ---
+print("Step 1: Pulse -16 mA ON (0.5 ns)")
+//Step 1: Pulse -16 mA ON (0.5 ns)
+I_pulse := -16.0
+Hy_mag := Zeta_y * I_pulse
+Hz_mag := Zeta_z * I_pulse
+Bx_scalar := Add(Mul(Const(-Hy_mag), m.Comp(2)), Mul(Const(Hz_mag), m.Comp(1)))
+By_scalar := Mul(Const(-Hz_mag), m.Comp(0))
+Bz_scalar := Mul(Const(Hy_mag), m.Comp(0))
+B_vec_x := Mul(Bx_scalar, ConstVector(1, 0, 0))
+B_vec_y := Mul(By_scalar, ConstVector(0, 1, 0))
+B_vec_z := Mul(Bz_scalar, ConstVector(0, 0, 1))
+B_total := Add(B_vec_x, Add(B_vec_y, B_vec_z))
+AddFieldTerm(B_total)
+Run(0.5e-9)
+print("Step 2: Pulse OFF. Relaxing (1.5 ns)")
+//Step 2: Pulse OFF. Relaxing (1.5 ns)
+RemoveCustomFields()
+Run(1.5e-9)
+Save(m)
+SaveAs(m, "m_final_up")
+print("Simulation Finished.")
+//Simulation Finished.
+//********************************************************************//
+//Please cite the following references, relevant for your simulation. //
+//See bibtex file in output folder for justification.                 //
+//********************************************************************//
+//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).

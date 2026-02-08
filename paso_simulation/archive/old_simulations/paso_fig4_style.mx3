@@ -1,0 +1,241 @@
+// ============================================================================
+// PASO Logic Gates for Fig 4 Style Visualization
+// ============================================================================
+// Input encoding: Logic 0 → -8mA, Logic 1 → +8mA
+// Bias current: NAND = -16mA, NOR = +16mA
+//
+// Total current calculation:
+//   I_total = I_A + I_B + I_C (bias)
+//
+// NAND (IC = -16mA):
+//   00: -8 + -8 + (-16) = -32mA → No switch → Output 1
+//   01: -8 + +8 + (-16) = -16mA → No switch → Output 1
+//   10: +8 + -8 + (-16) = -16mA → No switch → Output 1
+//   11: +8 + +8 + (-16) = 0mA   → Switch    → Output 0
+//
+// NOR (IC = +16mA):
+//   00: -8 + -8 + (+16) = 0mA   → No switch → Output 1
+//   01: -8 + +8 + (+16) = +16mA → Switch    → Output 0
+//   10: +8 + -8 + (+16) = +16mA → Switch    → Output 0
+//   11: +8 + +8 + (+16) = +32mA → Switch    → Output 0
+// ============================================================================
+
+SetGridSize(64, 32, 5)
+SetCellSize(2e-9, 2e-9, 2e-9)
+SetGeom(rect(128e-9, 64e-9))
+
+// --- Unified Material Parameters ---
+Ms_val    := 3.76e5
+H_ani     := 0.575               // Middle value for unified device
+Aex_val   := 1.5e-11
+Alpha_val := 0.5
+
+Msat  = Ms_val
+Aex   = Aex_val
+alpha = Alpha_val
+Ku1   = (H_ani * Ms_val) / 2.0
+AnisU = vector(0, 0, 1)
+
+// --- SOT Parameters ---
+Zeta_y := 16.5e-3
+Zeta_z := -5.5e-3
+
+// --- Current Settings (Fig 4 Style) ---
+CURRENT_0 := -8.0                // Logic 0 → -8mA
+CURRENT_1 := 8.0                 // Logic 1 → +8mA
+BIAS_NAND := -16.0               // NAND bias
+BIAS_NOR  := 16.0                // NOR bias
+
+// --- Pulse Timing ---
+PULSE_DURATION := 0.5e-9
+RELAX_TIME     := 1.0e-9
+
+// --- Output ---
+TableAdd(m)
+TableAutoSave(10e-12)
+
+// ============================================================================
+// PART 1: NAND GATE (IC = -16mA)
+// ============================================================================
+print("=================================================")
+print("  Fig 4.C - NAND Gate (Bias = -16mA)")
+print("=================================================")
+
+// Test 1: Input 00
+print("\n--- NAND Test 1: Input 00 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_total_1 := CURRENT_0 + CURRENT_0 + BIAS_NAND  // -8 + -8 + -16 = -32mA
+Hy_1 := Zeta_y * I_total_1
+Hz_1 := Zeta_z * I_total_1
+
+Bx_1 := Add(Mul(Const(-Hy_1), m.Comp(2)), Mul(Const(Hz_1), m.Comp(1)))
+By_1 := Mul(Const(-Hz_1), m.Comp(0))
+Bz_1 := Mul(Const(Hy_1), m.Comp(0))
+
+B_vec_1 := Add(Mul(Bx_1, ConstVector(1,0,0)), Add(Mul(By_1, ConstVector(0,1,0)), Mul(Bz_1, ConstVector(0,0,1))))
+AddFieldTerm(B_vec_1)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = -32mA, Expected: Output 1")
+
+// Test 2: Input 01
+print("\n--- NAND Test 2: Input 01 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_total_2 := CURRENT_0 + CURRENT_1 + BIAS_NAND  // -8 + 8 + -16 = -16mA
+Hy_2 := Zeta_y * I_total_2
+Hz_2 := Zeta_z * I_total_2
+
+Bx_2 := Add(Mul(Const(-Hy_2), m.Comp(2)), Mul(Const(Hz_2), m.Comp(1)))
+By_2 := Mul(Const(-Hz_2), m.Comp(0))
+Bz_2 := Mul(Const(Hy_2), m.Comp(0))
+
+B_vec_2 := Add(Mul(Bx_2, ConstVector(1,0,0)), Add(Mul(By_2, ConstVector(0,1,0)), Mul(Bz_2, ConstVector(0,0,1))))
+AddFieldTerm(B_vec_2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = -16mA, Expected: Output 1")
+
+// Test 3: Input 10
+print("\n--- NAND Test 3: Input 10 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_total_3 := CURRENT_1 + CURRENT_0 + BIAS_NAND  // 8 + -8 + -16 = -16mA
+Hy_3 := Zeta_y * I_total_3
+Hz_3 := Zeta_z * I_total_3
+
+Bx_3 := Add(Mul(Const(-Hy_3), m.Comp(2)), Mul(Const(Hz_3), m.Comp(1)))
+By_3 := Mul(Const(-Hz_3), m.Comp(0))
+Bz_3 := Mul(Const(Hy_3), m.Comp(0))
+
+B_vec_3 := Add(Mul(Bx_3, ConstVector(1,0,0)), Add(Mul(By_3, ConstVector(0,1,0)), Mul(Bz_3, ConstVector(0,0,1))))
+AddFieldTerm(B_vec_3)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = -16mA, Expected: Output 1")
+
+// Test 4: Input 11
+print("\n--- NAND Test 4: Input 11 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_total_4 := CURRENT_1 + CURRENT_1 + BIAS_NAND  // 8 + 8 + -16 = 0mA
+Hy_4 := Zeta_y * I_total_4
+Hz_4 := Zeta_z * I_total_4
+
+Bx_4 := Add(Mul(Const(-Hy_4), m.Comp(2)), Mul(Const(Hz_4), m.Comp(1)))
+By_4 := Mul(Const(-Hz_4), m.Comp(0))
+Bz_4 := Mul(Const(Hy_4), m.Comp(0))
+
+B_vec_4 := Add(Mul(Bx_4, ConstVector(1,0,0)), Add(Mul(By_4, ConstVector(0,1,0)), Mul(Bz_4, ConstVector(0,0,1))))
+AddFieldTerm(B_vec_4)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = 0mA, Expected: Output 0")
+
+print("\n=== NAND Complete ===")
+
+// ============================================================================
+// PART 2: NOR GATE (IC = +16mA)
+// ============================================================================
+print("\n=================================================")
+print("  Fig 4.D - NOR Gate (Bias = +16mA)")
+print("=================================================")
+
+// Test 1: Input 00
+print("\n--- NOR Test 1: Input 00 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_nor_1 := CURRENT_0 + CURRENT_0 + BIAS_NOR  // -8 + -8 + 16 = 0mA
+Hy_nor_1 := Zeta_y * I_nor_1
+Hz_nor_1 := Zeta_z * I_nor_1
+
+Bx_nor_1 := Add(Mul(Const(-Hy_nor_1), m.Comp(2)), Mul(Const(Hz_nor_1), m.Comp(1)))
+By_nor_1 := Mul(Const(-Hz_nor_1), m.Comp(0))
+Bz_nor_1 := Mul(Const(Hy_nor_1), m.Comp(0))
+
+B_nor_1 := Add(Mul(Bx_nor_1, ConstVector(1,0,0)), Add(Mul(By_nor_1, ConstVector(0,1,0)), Mul(Bz_nor_1, ConstVector(0,0,1))))
+AddFieldTerm(B_nor_1)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = 0mA, Expected: Output 1")
+
+// Test 2: Input 01
+print("\n--- NOR Test 2: Input 01 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_nor_2 := CURRENT_0 + CURRENT_1 + BIAS_NOR  // -8 + 8 + 16 = 16mA
+Hy_nor_2 := Zeta_y * I_nor_2
+Hz_nor_2 := Zeta_z * I_nor_2
+
+Bx_nor_2 := Add(Mul(Const(-Hy_nor_2), m.Comp(2)), Mul(Const(Hz_nor_2), m.Comp(1)))
+By_nor_2 := Mul(Const(-Hz_nor_2), m.Comp(0))
+Bz_nor_2 := Mul(Const(Hy_nor_2), m.Comp(0))
+
+B_nor_2 := Add(Mul(Bx_nor_2, ConstVector(1,0,0)), Add(Mul(By_nor_2, ConstVector(0,1,0)), Mul(Bz_nor_2, ConstVector(0,0,1))))
+AddFieldTerm(B_nor_2)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = 16mA, Expected: Output 0")
+
+// Test 3: Input 10
+print("\n--- NOR Test 3: Input 10 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_nor_3 := CURRENT_1 + CURRENT_0 + BIAS_NOR  // 8 + -8 + 16 = 16mA
+Hy_nor_3 := Zeta_y * I_nor_3
+Hz_nor_3 := Zeta_z * I_nor_3
+
+Bx_nor_3 := Add(Mul(Const(-Hy_nor_3), m.Comp(2)), Mul(Const(Hz_nor_3), m.Comp(1)))
+By_nor_3 := Mul(Const(-Hz_nor_3), m.Comp(0))
+Bz_nor_3 := Mul(Const(Hy_nor_3), m.Comp(0))
+
+B_nor_3 := Add(Mul(Bx_nor_3, ConstVector(1,0,0)), Add(Mul(By_nor_3, ConstVector(0,1,0)), Mul(Bz_nor_3, ConstVector(0,0,1))))
+AddFieldTerm(B_nor_3)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = 16mA, Expected: Output 0")
+
+// Test 4: Input 11
+print("\n--- NOR Test 4: Input 11 ---")
+m = Uniform(0.1, 0, 1)
+Relax()
+
+I_nor_4 := CURRENT_1 + CURRENT_1 + BIAS_NOR  // 8 + 8 + 16 = 32mA
+Hy_nor_4 := Zeta_y * I_nor_4
+Hz_nor_4 := Zeta_z * I_nor_4
+
+Bx_nor_4 := Add(Mul(Const(-Hy_nor_4), m.Comp(2)), Mul(Const(Hz_nor_4), m.Comp(1)))
+By_nor_4 := Mul(Const(-Hz_nor_4), m.Comp(0))
+Bz_nor_4 := Mul(Const(Hy_nor_4), m.Comp(0))
+
+B_nor_4 := Add(Mul(Bx_nor_4, ConstVector(1,0,0)), Add(Mul(By_nor_4, ConstVector(0,1,0)), Mul(Bz_nor_4, ConstVector(0,0,1))))
+AddFieldTerm(B_nor_4)
+Run(PULSE_DURATION)
+RemoveCustomFields()
+Run(RELAX_TIME)
+print("  I_total = 32mA, Expected: Output 0")
+
+print("\n=== NOR Complete ===")
+
+// ============================================================================
+print("\n=================================================")
+print("  Fig 4 Style Simulation Complete")
+print("  Input encoding: 0 → -8mA, 1 → +8mA")
+print("  NAND bias: -16mA")
+print("  NOR bias:  +16mA")
+print("=================================================")
